@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스탑워치 — 평택항</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+      overflow: hidden;
+      background:
+        url('https://www.gppc.or.kr/img/business/b5_2.webp') center center / cover no-repeat;
+      position: relative;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 30, 10, 0.45);
+    }
+
+    /* ── 옥수수 전체 래퍼 ── */
+    .corn-wrap {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── 잎(수염+잎사귀) SVG ── */
+    .corn-top {
+      width: 220px;
+      height: 90px;
+      margin-bottom: -2px;
+      filter: drop-shadow(0 -4px 12px rgba(0,0,0,0.4));
+    }
+
+    /* ── 옥수수 몸통 ── */
+    .corn-body {
+      position: relative;
+      width: 260px;
+      background: linear-gradient(135deg, #f6d860 0%, #f0b429 40%, #e8952a 70%, #d4770e 100%);
+      border-radius: 50% 50% 44% 44% / 12% 12% 20% 20%;
+      padding: 32px 28px 36px;
+      box-shadow:
+        inset -8px 0 20px rgba(0,0,0,0.25),
+        inset 8px 0 16px rgba(255,255,200,0.2),
+        0 12px 40px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+
+    /* 낱알 격자 패턴 */
+    .corn-body::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px,
+          transparent 1px, transparent 22px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px,
+          transparent 1px, transparent 20px
+        );
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    /* 낱알 반짝임 */
+    .corn-body::after {
+      content: '';
+      position: absolute;
+      top: 10%;
+      left: 15%;
+      width: 30%;
+      height: 40%;
+      background: radial-gradient(ellipse, rgba(255,255,220,0.35) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    /* ── 텍스트 콘텐츠 ── */
+    .corn-content {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .port-label {
+      font-size: 10px;
+      letter-spacing: 4px;
+      color: #7c3a00;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+      font-weight: 700;
+    }
+
+    h1 {
+      font-size: 15px;
+      letter-spacing: 3px;
+      color: #4a1a00;
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+
+    .display {
+      font-size: 58px;
+      font-weight: 300;
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+      color: #3b1500;
+      margin-bottom: 4px;
+      line-height: 1;
+      text-shadow: 0 2px 4px rgba(255,220,100,0.6);
+    }
+
+    .milliseconds {
+      font-size: 26px;
+      color: #7c3a00;
+      margin-bottom: 28px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    }
+
+    #startStop { background: #276749; color: #fff; min-width: 90px; }
+    #startStop.running { background: #9b2c2c; }
+    #startStop:hover { opacity: 0.85; transform: translateY(-1px); }
+
+    #lap   { background: rgba(60,30,0,0.3); color: #4a1a00; border: 1px solid rgba(100,50,0,0.4); }
+    #lap:hover { background: rgba(60,30,0,0.5); transform: translateY(-1px); }
+
+    #reset { background: rgba(60,30,0,0.2); color: #7c3a00; border: 1px solid rgba(100,50,0,0.3); }
+    #reset:hover { background: rgba(60,30,0,0.4); transform: translateY(-1px); }
+
+    .laps { max-height: 160px; overflow-y: auto; text-align: left; }
+    .laps::-webkit-scrollbar { width: 3px; }
+    .laps::-webkit-scrollbar-track { background: transparent; }
+    .laps::-webkit-scrollbar-thumb { background: rgba(100,50,0,0.4); border-radius: 2px; }
+
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      animation: fadeIn 0.2s ease;
+    }
+    .lap-item:nth-child(odd) { background: rgba(0,0,0,0.1); }
+    .lap-num   { color: #7c3a00; }
+    .lap-time  { color: #3b1500; font-weight: 600; }
+    .lap-split { color: #9c4a00; font-size: 11px; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── 옥수수 꼭지(아랫부분) ── */
+    .corn-bottom {
+      width: 200px;
+      height: 50px;
+      margin-top: -2px;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.4));
+    }
+  </style>
+</head>
+<body>
+
+<div class="corn-wrap">
+
+  <!-- 옥수수 잎/수염 (상단) -->
+  <svg class="corn-top" viewBox="0 0 220 90" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="leafG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#276749"/>
+        <stop offset="100%" stop-color="#1a4a30"/>
+      </linearGradient>
+      <linearGradient id="leaf2G" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#38a169"/>
+        <stop offset="100%" stop-color="#276749"/>
+      </linearGradient>
+    </defs>
+    <!-- 뒷잎 -->
+    <path d="M110 88 Q60 60 20 10 Q50 30 90 70 Z" fill="#1a4a30" opacity="0.8"/>
+    <path d="M110 88 Q160 60 200 10 Q170 30 130 70 Z" fill="#1a4a30" opacity="0.8"/>
+    <!-- 메인 잎 왼쪽 -->
+    <path d="M105 88 Q40 50 5 5 Q30 35 80 75 Z" fill="url(#leafG)"/>
+    <path d="M105 88 Q50 55 15 18 Q15 18 80 75 Z" fill="rgba(255,255,255,0.08)"/>
+    <!-- 메인 잎 오른쪽 -->
+    <path d="M115 88 Q180 50 215 5 Q190 35 140 75 Z" fill="url(#leaf2G)"/>
+    <!-- 가운데 줄기 -->
+    <path d="M110 88 Q108 50 105 10" stroke="#276749" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M110 88 Q112 50 115 10" stroke="#38a169" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <!-- 수염(실크) -->
+    <g stroke="#d4a017" stroke-width="0.8" opacity="0.9">
+      <path d="M100 88 Q85 60 70 20" fill="none"/>
+      <path d="M103 88 Q90 58 78 16" fill="none"/>
+      <path d="M106 88 Q95 55 85 12" fill="none"/>
+      <path d="M110 88 Q100 52 92 8" fill="none"/>
+      <path d="M113 88 Q108 50 108 6" fill="none"/>
+      <path d="M116 88 Q118 50 125 10" fill="none"/>
+      <path d="M119 88 Q132 55 145 15" fill="none"/>
+      <path d="M122 88 Q140 58 158 20" fill="none"/>
+    </g>
+  </svg>
+
+  <!-- 옥수수 몸통 -->
+  <div class="corn-body">
+    <div class="corn-content">
+      <div class="port-label">평택항</div>
+      <h1>스탑워치</h1>
+      <div class="display" id="display">00:00</div>
+      <div class="milliseconds" id="ms">.00</div>
+      <div class="buttons">
+        <button id="startStop">시작</button>
+        <button id="lap">랩</button>
+        <button id="reset">초기화</button>
+      </div>
+      <div class="laps" id="laps"></div>
+    </div>
+  </div>
+
+  <!-- 옥수수 꼭지(하단 줄기) -->
+  <svg class="corn-bottom" viewBox="0 0 200 50" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="stemG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#c8860a"/>
+        <stop offset="100%" stop-color="#92611a"/>
+      </linearGradient>
+    </defs>
+    <!-- 꼭지 몸통 -->
+    <path d="M80 0 Q78 25 82 50 L118 50 Q122 25 120 0 Z" fill="url(#stemG)"/>
+    <!-- 줄기 결 -->
+    <path d="M88 0 Q86 25 89 50" stroke="rgba(0,0,0,0.15)" stroke-width="1" fill="none"/>
+    <path d="M100 0 Q100 25 100 50" stroke="rgba(0,0,0,0.12)" stroke-width="1" fill="none"/>
+    <path d="M112 0 Q114 25 111 50" stroke="rgba(0,0,0,0.15)" stroke-width="1" fill="none"/>
+    <!-- 하단 잔잎 -->
+    <path d="M82 15 Q50 20 20 40 Q55 25 82 22 Z" fill="#276749" opacity="0.85"/>
+    <path d="M118 15 Q150 20 180 40 Q145 25 118 22 Z" fill="#276749" opacity="0.85"/>
+    <path d="M84 30 Q60 32 40 48 Q65 35 84 36 Z" fill="#38a169" opacity="0.7"/>
+    <path d="M116 30 Q140 32 160 48 Q135 35 116 36 Z" fill="#38a169" opacity="0.7"/>
+  </svg>
+
+</div>
+
+<script>
+  let startTime = 0, elapsed = 0, timerInterval = null;
+  let running = false, lapCount = 0, lastLapElapsed = 0;
+
+  const display      = document.getElementById('display');
+  const msDisplay    = document.getElementById('ms');
+  const startStopBtn = document.getElementById('startStop');
+  const lapsDiv      = document.getElementById('laps');
+
+  function format(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const min = Math.floor(totalSec / 60).toString().padStart(2,'0');
+    const sec = (totalSec % 60).toString().padStart(2,'0');
+    const cs  = Math.floor((ms % 1000) / 10).toString().padStart(2,'0');
+    return { time:`${min}:${sec}`, ms:`.${cs}` };
+  }
+
+  function update() {
+    elapsed = Date.now() - startTime;
+    const { time, ms } = format(elapsed);
+    display.textContent = time;
+    msDisplay.textContent = ms;
+  }
+
+  startStopBtn.addEventListener('click', () => {
+    if (!running) {
+      startTime = Date.now() - elapsed;
+      timerInterval = setInterval(update, 10);
+      running = true;
+      startStopBtn.textContent = '정지';
+      startStopBtn.classList.add('running');
+    } else {
+      clearInterval(timerInterval);
+      running = false;
+      startStopBtn.textContent = '시작';
+      startStopBtn.classList.remove('running');
+    }
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    clearInterval(timerInterval);
+    running = false; elapsed = 0; lapCount = 0; lastLapElapsed = 0;
+    display.textContent = '00:00';
+    msDisplay.textContent = '.00';
+    startStopBtn.textContent = '시작';
+    startStopBtn.classList.remove('running');
+    lapsDiv.innerHTML = '';
+  });
+
+  document.getElementById('lap').addEventListener('click', () => {
+    if (!running && elapsed === 0) return;
+    lapCount++;
+    const split    = elapsed - lastLapElapsed;
+    const total    = format(elapsed);
+    const splitFmt = format(split);
+    lastLapElapsed = elapsed;
+    const item = document.createElement('div');
+    item.className = 'lap-item';
+    item.innerHTML = `
+      <span class="lap-num">랩 ${lapCount}</span>
+      <span class="lap-split">+${splitFmt.time}${splitFmt.ms}</span>
+      <span class="lap-time">${total.time}${total.ms}</span>
+    `;
+    lapsDiv.insertBefore(item, lapsDiv.firstChild);
+  });
+</script>
+</body>
+</html>
